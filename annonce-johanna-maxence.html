@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MaxiFamily — Installation en cours</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Fraunces:ital,wght@0,400;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg-0:#15171a;
+    --bg-1:#1d2024;
+    --panel:#22262b;
+    --line:#33383e;
+    --copper:#c17a4a;
+    --copper-bright:#e0a06a;
+    --gold:#e8b657;
+    --cream:#f3ede2;
+    --mint:#7fb88f;
+    --rust:#b5654a;
+    --muted:#8b9198;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  html,body{
+    min-height:100%;
+    background:var(--bg-0);
+    font-family:'Inter', sans-serif;
+    color:var(--cream);
+  }
+
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:24px;
+    position:relative;
+  }
+
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:
+      radial-gradient(ellipse at 50% 20%, rgba(193,122,74,0.08), transparent 60%),
+      repeating-linear-gradient(180deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .stage{
+    width:100%;
+    max-width:560px;
+    position:relative;
+    z-index:1;
+  }
+
+  .steps-track{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    justify-content:center;
+    margin-bottom:18px;
+    min-height:11px;
+  }
+  .dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--line);
+    transition:background .4s ease, transform .4s ease;
+    flex-shrink:0;
+  }
+  .dot.done{background:var(--copper);}
+  .dot.active{background:var(--gold); transform:scale(1.4);}
+  .dot.infinite{
+    background:none;
+    width:auto; height:auto;
+    color:var(--gold);
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    animation:pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:.4;} 50%{opacity:1;}}
+
+  .terminal{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.02);
+    overflow:hidden;
+    transition:transform .12s ease;
+  }
+  .terminal.shake{ animation:shake .38s ease; }
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    20%{transform:translateX(-5px);}
+    40%{transform:translateX(4px);}
+    60%{transform:translateX(-3px);}
+    80%{transform:translateX(2px);}
+  }
+
+  .terminal-head{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:11px 14px;
+    background:var(--bg-1);
+    border-bottom:1px solid var(--line);
+  }
+  .tdot{width:9px;height:9px;border-radius:50%;}
+  .tdot.r{background:#8a5a4a;}
+  .tdot.y{background:#c9a15a;}
+  .tdot.g{background:#6f9b76;}
+  .thead-title{
+    margin-left:8px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+    letter-spacing:0.02em;
+  }
+  .thead-count{
+    margin-left:auto;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--muted);
+  }
+
+  .sound-toggle{
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-size:13px;
+    cursor:pointer;
+    padding:2px 4px;
+    line-height:1;
+    transition:color .2s ease, transform .15s ease;
+  }
+  .sound-toggle:hover{color:var(--cream);}
+  .sound-toggle:active{transform:scale(0.9);}
+
+  .mash-row{
+    display:none;
+    align-items:center;
+    justify-content:center;
+    gap:9px;
+    padding:0 22px 18px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--muted);
+    text-align:center;
+    transition:color .15s ease;
+  }
+  .mash-row.show{display:flex;}
+  .mash-row.crash{color:var(--rust);}
+  .mash-dots{display:flex; gap:5px; flex-shrink:0;}
+  .mash-dot{
+    width:8px; height:8px; border-radius:50%;
+    border:1px solid var(--line);
+    background:transparent;
+    transition:background .15s ease, transform .15s ease, border-color .15s ease;
+  }
+  .mash-dot.filled{background:var(--gold); border-color:var(--gold); transform:scale(1.3);}
+
+  .terminal-body{
+    padding:30px 26px 26px;
+    min-height:230px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:14.5px;
+    line-height:1.85;
+  }
+
+  .tline{
+    opacity:0;
+    display:flex;
+    gap:10px;
+    align-items:baseline;
+  }
+  .tline.show{opacity:1;}
+  .tline .tag{color:var(--copper-bright); flex-shrink:0;}
+  .tline .val{color:var(--cream);}
+  .tline .ok{color:var(--mint);}
+  .tline .warn{color:var(--rust);}
+  .tline .sub{color:var(--muted); font-size:13px;}
+
+  .cursor{
+    display:inline-block;
+    width:8px; height:15px;
+    background:var(--gold);
+    margin-left:2px;
+    animation:blink 1s steps(1) infinite;
+    vertical-align:middle;
+  }
+  @keyframes blink{50%{opacity:0;}}
+
+  .progress-wrap{
+    margin-top:16px;
+    opacity:0;
+    transition:opacity .5s ease;
+  }
+  .progress-wrap.show{opacity:1;}
+  .progress-bar-bg{
+    height:5px;
+    background:var(--bg-0);
+    border-radius:3px;
+    overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .progress-bar-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg, var(--copper), var(--gold));
+    border-radius:3px;
+    transition:width 1.1s cubic-bezier(.4,0,.2,1);
+  }
+  .progress-pct{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--muted);
+    margin-top:6px;
+    text-align:right;
+  }
+
+  .footer-row{
+    display:flex;
+    justify-content:flex-end;
+    padding:16px 22px 20px;
+  }
+  .btn{
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:13.5px;
+    color:var(--bg-0);
+    background:var(--gold);
+    border:none;
+    padding:11px 20px;
+    border-radius:7px;
+    cursor:pointer;
+    opacity:0;
+    transform:translateY(4px);
+    pointer-events:none;
+    transition:opacity .4s ease, transform .4s ease, filter .2s ease;
+    letter-spacing:0.01em;
+    min-width:150px;
+  }
+  .btn.show{opacity:1; transform:translateY(0); pointer-events:auto;}
+  .btn:hover{filter:brightness(1.08);}
+  .btn:active{filter:brightness(0.94);}
+
+  .hint{
+    text-align:center;
+    margin-top:14px;
+    font-size:11.5px;
+    color:var(--muted);
+    font-family:'JetBrains Mono', monospace;
+    letter-spacing:0.02em;
+    min-height:16px;
+  }
+
+  /* ---------- REVEAL SCREEN ---------- */
+  .reveal{
+    display:none;
+    text-align:center;
+    padding:56px 30px 44px;
+    position:relative;
+    overflow:hidden;
+    border-radius:10px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(232,182,87,0.22), transparent 55%),
+      linear-gradient(180deg, var(--panel), var(--bg-1));
+    border:1px solid var(--line);
+    box-shadow:0 30px 70px -20px rgba(0,0,0,0.65);
+  }
+  .reveal.show{display:block;}
+
+  .reveal-eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--copper-bright);
+    margin-bottom:18px;
+    opacity:0;
+    animation:fadeUp .7s ease forwards;
+  }
+  .reveal-title{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(30px, 8vw, 42px);
+    line-height:1.15;
+    color:var(--cream);
+    margin-bottom:10px;
+    opacity:0;
+    animation:fadeUp .8s ease .15s forwards;
+  }
+  .reveal-title em{
+    font-style:italic;
+    color:var(--gold);
+    font-weight:600;
+  }
+  .reveal-date{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-size:20px;
+    color:var(--copper-bright);
+    margin-bottom:8px;
+    opacity:0;
+    animation:fadeUp .8s ease .3s forwards;
+  }
+
+  .countdown{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    color:var(--muted);
+    margin-bottom:28px;
+    opacity:0;
+    animation:fadeUp .8s ease .4s forwards;
+    letter-spacing:0.02em;
+  }
+  .countdown b{color:var(--gold); font-weight:600;}
+
+  .roles{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    max-width:340px;
+    margin:0 auto 8px;
+  }
+  .role{
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:14px 8px;
+    opacity:0;
+    animation:popIn .5s ease forwards;
+    font-family:'Inter', sans-serif;
+    transition:border-color .2s ease, background .2s ease;
+  }
+  .role:hover{border-color:var(--copper); background:rgba(193,122,74,0.06);}
+  .role:nth-child(1){animation-delay:.55s;}
+  .role:nth-child(2){animation-delay:.7s;}
+  .role:nth-child(3){animation-delay:.85s;}
+  .role:nth-child(4){animation-delay:1.0s;}
+  .role .rl-check{color:var(--mint); font-size:11px; font-family:'JetBrains Mono',monospace; letter-spacing:.05em;}
+  .role .rl-name{font-weight:600; font-size:14.5px; color:var(--cream); margin-top:4px;}
+
+  .reveal-sub{
+    margin-top:26px;
+    font-size:13.5px;
+    color:var(--muted);
+    line-height:1.6;
+    opacity:0;
+    animation:fadeUp .8s ease 1.2s forwards;
+  }
+  .reveal-sub b{color:var(--cream);}
+
+  @keyframes fadeUp{
+    from{opacity:0; transform:translateY(10px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  @keyframes popIn{
+    from{opacity:0; transform:scale(.88);}
+    to{opacity:1; transform:scale(1);}
+  }
+
+  .petal{
+    position:absolute;
+    top:-30px;
+    font-size:18px;
+    opacity:0;
+    animation:fall linear forwards;
+    pointer-events:none;
+    z-index:5;
+  }
+  @keyframes fall{
+    0%{opacity:0; transform:translateY(0) rotate(0deg);}
+    8%{opacity:0.9;}
+    100%{opacity:0; transform:translateY(340px) rotate(200deg);}
+  }
+
+  .replay{
+    margin-top:22px;
+    background:none;
+    border:1px solid var(--line);
+    color:var(--muted);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    padding:8px 14px;
+    border-radius:6px;
+    cursor:pointer;
+    opacity:0;
+    animation:fadeUp .8s ease 1.4s forwards;
+  }
+  .replay:hover{color:var(--cream); border-color:var(--copper);}
+
+  @media (max-width:480px){
+    .terminal-body{padding:24px 18px; font-size:13.5px;}
+    .reveal{padding:44px 20px 34px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="steps-track" id="stepsTrack"></div>
+
+  <div class="terminal" id="terminalCard">
+    <div class="terminal-head">
+      <div class="tdot r"></div><div class="tdot y"></div><div class="tdot g"></div>
+      <div class="thead-title">MaxiFamily — console d'installation</div>
+      <div class="thead-count" id="theadCount"></div>
+      <button class="sound-toggle" id="soundToggle" title="Activer/couper le son">🔈</button>
+    </div>
+    <div class="terminal-body" id="terminalBody"></div>
+    <div class="footer-row">
+      <button class="btn" id="nextBtn">Continuer ▸</button>
+    </div>
+    <div class="mash-row" id="mashRow">
+      <span id="mashText">clique vite 3 fois pour forcer l'installation !</span>
+      <span class="mash-dots" id="mashDots">
+        <span class="mash-dot"></span><span class="mash-dot"></span><span class="mash-dot"></span>
+      </span>
+    </div>
+  </div>
+
+  <div class="reveal" id="revealCard">
+    <div class="reveal-eyebrow">// installation terminée (véridique, cette fois)</div>
+    <div class="reveal-title">Johanna &amp; Maxence<br>installent <em>un nouveau membre</em></div>
+    <div class="reveal-date">Sortie estimée — 2027</div>
+    <div class="countdown" id="countdown">calcul du compte à rebours…</div>
+    <div class="roles">
+      <div class="role"><div class="rl-check">✓ débloqué</div><div class="rl-name">Tonton</div></div>
+      <div class="role"><div class="rl-check">✓ débloqué</div><div class="rl-name">Tata</div></div>
+      <div class="role"><div class="rl-check">✓ débloqué</div><div class="rl-name">Mamie</div></div>
+      <div class="role"><div class="rl-check">✓ débloqué</div><div class="rl-name">Papi</div></div>
+    </div>
+    <div class="reveal-sub">Aucune mise à jour ne se désinstalle.<br><b>Merci de faire de la place dans vos cœurs 💛</b></div>
+    <button class="replay" id="replayBtn">↺ relancer l'installation</button>
+  </div>
+
+  <div class="hint" id="hint">clique sur "Continuer" pour lancer l'installation</div>
+</div>
+
+<script>
+/* ---------- REAL STEPS ---------- */
+const steps = [
+  { lines:[
+      {tag:'$', val:'lancement de MaxiFamily.exe', cls:''},
+      {tag:'>', val:'chargement du noyau familial…', cls:'sub'},
+      {tag:'>', val:'vérification de la place disponible sur le canapé…', cls:'sub'},
+    ], progress:9 },
+  { lines:[
+      {tag:'🔍', val:'analyse du foyer Johanna & Maxence…', cls:''},
+      {tag:'>', val:'recherche de nouveaux périphériques connectés…', cls:'sub'},
+      {tag:'✓', val:'1 nouveau périphérique détecté', cls:'ok'},
+    ], progress:18 },
+  { lines:[
+      {tag:'📡', val:'fiche technique du périphérique', cls:''},
+      {tag:'>', val:'type : humain — version bêta', cls:'sub'},
+      {tag:'>', val:'poids estimé : ~3.2 kg à la sortie', cls:'sub'},
+      {tag:'>', val:'statut : en cours de développement', cls:'sub'},
+    ], progress:27 },
+  { lines:[
+      {tag:'🧬', val:'vérification de compatibilité…', cls:''},
+      {tag:'✓', val:'compatibilité parentale — 100%', cls:'ok'},
+      {tag:'✓', val:'amour disponible — illimité', cls:'ok'},
+    ], progress:36 },
+  { lines:[
+      {tag:'🛏️', val:'analyse de la chambre d\'amis…', cls:''},
+      {tag:'⚠', val:'espace insuffisant détecté', cls:'warn'},
+      {tag:'>', val:'suggestion : conversion en chambre d\'enfant', cls:'sub'},
+    ], progress:45 },
+  { lines:[
+      {tag:'📦', val:'vérification du stock existant…', cls:''},
+      {tag:'>', val:'body 0-3 mois : 0 unité', cls:'sub'},
+      {tag:'>', val:'nuits complètes en stock : 0 unité', cls:'sub'},
+      {tag:'>', val:'patience parentale : en cours de calibration', cls:'sub'},
+    ], progress:54 },
+  { lines:[
+      {tag:'🗓️', val:'calcul de la date de disponibilité…', cls:''},
+      {tag:'>', val:'traitement en cours, merci de patienter…', cls:'sub'},
+      {tag:'✓', val:'date estimée : 2027 (précision en cours)', cls:'ok'},
+    ], progress:63 },
+  { lines:[
+      {tag:'🔐', val:'préparation des rôles familiaux…', cls:''},
+      {tag:'>', val:'4 rôles en file d\'attente', cls:'sub'},
+      {tag:'>', val:'chiffrement des permissions…', cls:'sub'},
+    ], progress:74 },
+  { lines:[
+      {tag:'💾', val:'sauvegarde de la configuration…', cls:''},
+      {tag:'>', val:'écriture des derniers paramètres…', cls:'sub'},
+      {tag:'✓', val:'presque prêt', cls:'ok'},
+    ], progress:99 },
+];
+
+/* ---------- FAKE "INFINITE" STALL LOOP ---------- */
+/* Triggered once the real steps hit 99%. Cycles through these before
+   finally letting the install finish, to make it feel like it might
+   never end. */
+const stallMessages = [
+  { lines:[
+      {tag:'>', val:'finalisation en cours…', cls:'sub'},
+      {tag:'⚠', val:'une vérification supplémentaire est requise', cls:'warn'},
+    ], progress:97, btn:'Continuer ▸' },
+  { lines:[
+      {tag:'>', val:'installation des câlins…', cls:'sub'},
+      {tag:'>', val:'999 998 / ∞ restants', cls:'sub'},
+    ], progress:98, btn:'Encore un peu ▸' },
+  { lines:[
+      {tag:'⚠', val:'erreur mineure : sieste introuvable', cls:'warn'},
+      {tag:'>', val:'nouvelle tentative de connexion…', cls:'sub'},
+    ], progress:95, btn:'Réessayer ▸' },
+  { lines:[
+      {tag:'>', val:'recalibrage de la patience parentale…', cls:'sub'},
+      {tag:'>', val:'les grandes installations prennent du temps', cls:'sub'},
+      {tag:'>', val:'comme les grandes familles', cls:'sub'},
+    ], progress:96, btn:'On y est presque ▸' },
+  { lines:[
+      {tag:'>', val:'dernière vérification, promis', cls:'sub'},
+      {tag:'>', val:'(véridique cette fois)', cls:'sub'},
+    ], progress:99, btn:'Cette fois c\'est la bonne ▸' },
+  { lines:[
+      {tag:'⚠', val:'redémarrage du module sommeil…', cls:'warn'},
+      {tag:'>', val:'0 nuit complète trouvée sur le disque', cls:'sub'},
+    ], progress:94, btn:'Sérieusement, continuer ▸' },
+  { lines:[
+      {tag:'>', val:'compression des souvenirs à venir…', cls:'sub'},
+      {tag:'>', val:'volume estimé : illimité', cls:'sub'},
+    ], progress:98, btn:'Presque, promis ▸' },
+];
+
+const terminalBody = document.getElementById('terminalBody');
+const nextBtn = document.getElementById('nextBtn');
+const stepsTrack = document.getElementById('stepsTrack');
+const terminalCard = document.getElementById('terminalCard');
+const revealCard = document.getElementById('revealCard');
+const hint = document.getElementById('hint');
+const replayBtn = document.getElementById('replayBtn');
+const theadCount = document.getElementById('theadCount');
+const soundToggle = document.getElementById('soundToggle');
+const mashRow = document.getElementById('mashRow');
+const mashText = document.getElementById('mashText');
+const mashDotsEls = document.querySelectorAll('#mashDots .mash-dot');
+
+let current = 0;
+let typing = false;
+let inStall = false;
+let stallIndex = 0;
+let stallCyclesToDo = 5; // how many stall messages before it's finally allowed to finish
+
+/* ---------- SOUND ENGINE (Web Audio, no files needed) ---------- */
+let audioCtx = null;
+let soundOn = true;
+
+function ensureAudio(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch(e){ audioCtx = null; }
+  }
+  if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTypeTick(){
+  if(!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.value = 1150 + Math.random()*280;
+  gain.gain.setValueAtTime(0.025, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + 0.04);
+}
+
+function playClickBlip(){
+  if(!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = 520;
+  gain.gain.setValueAtTime(0.045, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + 0.09);
+}
+
+function playError(){
+  if(!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(220, t);
+  osc.frequency.exponentialRampToValueAtTime(85, t + 0.28);
+  gain.gain.setValueAtTime(0.05, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + 0.32);
+}
+
+function playDing(){
+  if(!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const freqs = [880, 1108.7, 1318.5];
+  freqs.forEach((f, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    const start = t + i * 0.09;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(0.11, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.9);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(start);
+    osc.stop(start + 0.95);
+  });
+}
+
+function playWarnBuzz(){
+  if(!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  [0, 0.13].forEach(offset => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = 185;
+    const start = t + offset;
+    gain.gain.setValueAtTime(0.05, start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.1);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(start);
+    osc.stop(start + 0.11);
+  });
+}
+
+soundToggle.addEventListener('click', () => {
+  ensureAudio();
+  soundOn = !soundOn;
+  soundToggle.textContent = soundOn ? '🔈' : '🔇';
+});
+
+function buildDots(){
+  stepsTrack.innerHTML = '';
+  steps.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    d.id = 'dot' + i;
+    stepsTrack.appendChild(d);
+  });
+}
+buildDots();
+
+function updateDots(idx){
+  steps.forEach((_, i) => {
+    const d = document.getElementById('dot' + i);
+    if(!d) return;
+    d.classList.remove('active','done');
+    if(i < idx) d.classList.add('done');
+    if(i === idx) d.classList.add('active');
+  });
+}
+
+function showInfiniteDots(){
+  stepsTrack.innerHTML = '';
+  const inf = document.createElement('div');
+  inf.className = 'dot infinite';
+  inf.textContent = '∞';
+  stepsTrack.appendChild(inf);
+}
+
+function typeLine(el, text, speed){
+  return new Promise(resolve => {
+    let i = 0;
+    el.classList.add('show');
+    const valSpan = el.querySelector('.val');
+    function typeTick(){
+      if(i <= text.length){
+        valSpan.textContent = text.slice(0, i);
+        if(text[i-1] && text[i-1] !== ' ') playTypeTick();
+        i++;
+        setTimeout(typeTick, speed);
+      } else {
+        resolve();
+      }
+    }
+    typeTick();
+  });
+}
+
+function animateCount(el, target){
+  let cur = parseInt(el.textContent) || 0;
+  const step = cur < target ? 1 : -1;
+  const iv = setInterval(() => {
+    cur += step;
+    el.textContent = cur + '%';
+    if(cur === target){ clearInterval(iv); }
+  }, 18);
+}
+
+async function renderFrame(frame, opts){
+  typing = true;
+  nextBtn.classList.remove('show');
+  terminalBody.innerHTML = '';
+
+  for(const line of frame.lines){
+    const row = document.createElement('div');
+    row.className = 'tline';
+    row.innerHTML = `<span class="tag">${line.tag}</span><span class="val ${line.cls}"></span>`;
+    terminalBody.appendChild(row);
+    await typeLine(row, line.val, 20);
+    if(line.cls === 'warn') playWarnBuzz();
+    await new Promise(r => setTimeout(r, 160));
+  }
+
+  const cursorLine = document.createElement('div');
+  cursorLine.className = 'tline show';
+  cursorLine.innerHTML = `<span class="cursor"></span>`;
+  terminalBody.appendChild(cursorLine);
+
+  const progWrap = document.createElement('div');
+  progWrap.className = 'progress-wrap';
+  const startPct = opts.prevPct || 0;
+  progWrap.innerHTML = `<div class="progress-bar-bg"><div class="progress-bar-fill" id="pbFill" style="width:${startPct}%"></div></div><div class="progress-pct" id="pbPct">${startPct}%</div>`;
+  terminalBody.appendChild(progWrap);
+  requestAnimationFrame(() => {
+    progWrap.classList.add('show');
+    setTimeout(() => {
+      document.getElementById('pbFill').style.width = frame.progress + '%';
+      animateCount(document.getElementById('pbPct'), frame.progress);
+    }, 100);
+  });
+
+  if(opts.glitch){
+    setTimeout(() => {
+      terminalCard.classList.add('shake');
+      setTimeout(() => terminalCard.classList.remove('shake'), 400);
+    }, 300);
+  }
+
+  await new Promise(r => setTimeout(r, 1250));
+  typing = false;
+  nextBtn.textContent = opts.btnLabel || 'Continuer ▸';
+  nextBtn.classList.add('show');
+}
+
+async function renderStep(idx){
+  mashRow.classList.remove('show');
+  updateDots(idx);
+  theadCount.textContent = `étape ${idx + 1}/${steps.length}`;
+  hint.textContent = 'installation en cours…';
+  const prevPct = idx > 0 ? steps[idx - 1].progress : 0;
+  await renderFrame(steps[idx], { prevPct, btnLabel: idx === steps.length - 1 ? 'Finaliser ▸' : 'Continuer ▸' });
+  hint.textContent = `étape ${idx + 1} / ${steps.length}`;
+}
+
+async function renderStall(){
+  showInfiniteDots();
+  theadCount.textContent = 'étape ??/??';
+  hint.textContent = 'presque prêt… (ça continue depuis un moment, hein ?)';
+  const frame = stallMessages[stallIndex % stallMessages.length];
+  const prevPct = 97;
+  await renderFrame(frame, { prevPct, btnLabel: frame.btn, glitch: stallIndex % 2 === 1 });
+  stallIndex++;
+  resetMash();
+  mashText.textContent = `clique vite ${MASH_COUNT} fois pour forcer l'installation !`;
+  mashRow.classList.remove('crash');
+  mashRow.classList.add('show');
+}
+
+/* ---------- MASH MINI-GAME ---------- */
+const MASH_COUNT = 3;
+const MASH_MAX_GAP = 650; // ms allowed between consecutive clicks
+let mashTimestamps = [];
+
+function resetMash(){
+  mashTimestamps = [];
+  mashDotsEls.forEach(d => d.classList.remove('filled'));
+}
+
+function updateMashUI(){
+  mashDotsEls.forEach((d, i) => d.classList.toggle('filled', i < mashTimestamps.length));
+}
+
+async function triggerCrash(){
+  playError();
+  resetMash();
+  terminalCard.classList.add('shake');
+  const pbFill = document.getElementById('pbFill');
+  const pbPct = document.getElementById('pbPct');
+  if(pbFill){
+    pbFill.style.width = '41%';
+    if(pbPct) pbPct.textContent = '41%';
+  }
+  mashRow.classList.add('crash');
+  mashText.textContent = '❌ installation plantée — reclique vite, 3 fois !';
+  await new Promise(r => setTimeout(r, 600));
+  terminalCard.classList.remove('shake');
+  if(pbFill){
+    pbFill.style.width = '97%';
+    if(pbPct) pbPct.textContent = '97%';
+  }
+  mashRow.classList.remove('crash');
+  mashText.textContent = `clique vite ${MASH_COUNT} fois pour forcer l'installation !`;
+}
+
+nextBtn.addEventListener('click', async () => {
+  ensureAudio();
+
+  if(typing) return;
+
+  if(!inStall && current < steps.length - 1){
+    playClickBlip();
+    current++;
+    await renderStep(current);
+    return;
+  }
+
+  if(!inStall && current === steps.length - 1){
+    playClickBlip();
+    inStall = true;
+    await renderStall();
+    return;
+  }
+
+  if(inStall){
+    const now = Date.now();
+    if(mashTimestamps.length > 0){
+      const gap = now - mashTimestamps[mashTimestamps.length - 1];
+      if(gap > MASH_MAX_GAP){
+        await triggerCrash();
+        return;
+      }
+    }
+    playClickBlip();
+    mashTimestamps.push(now);
+    updateMashUI();
+
+    if(mashTimestamps.length >= MASH_COUNT){
+      resetMash();
+      if(stallIndex < stallCyclesToDo){
+        await renderStall();
+      } else {
+        mashRow.classList.remove('show');
+        showReveal();
+      }
+    }
+  }
+});
+
+function spawnPetals(){
+  const emojis = ['💛','🧡','✨'];
+  for(let i = 0; i < 24; i++){
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.className = 'petal';
+      p.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+      p.style.left = Math.random()*100 + '%';
+      p.style.animationDuration = (2.2 + Math.random()*1.6) + 's';
+      p.style.fontSize = (12 + Math.random()*14) + 'px';
+      revealCard.appendChild(p);
+      setTimeout(() => p.remove(), 4200);
+    }, i * 100);
+  }
+}
+
+let countdownInterval;
+function startCountdown(){
+  const el = document.getElementById('countdown');
+  const startTime = new Date('2026-07-15T16:25:00');
+  function tick(){
+    const diff = Date.now() - startTime;
+    const days = Math.floor(diff / 86400000);
+    const hours = Math.floor((diff % 86400000) / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    const hh = String(hours).padStart(2,'0');
+    const mm = String(mins).padStart(2,'0');
+    const ss = String(secs).padStart(2,'0');
+    el.innerHTML = `date précise à venir 🤫<br>en attendant, l'impatience tourne depuis mercredi 15 juillet 2026, 16h25<br><b>${days}</b> jours et <b>${hh}:${mm}:${ss}</b>`;
+  }
+  tick();
+  countdownInterval = setInterval(tick, 1000);
+}
+
+function showReveal(){
+  terminalCard.style.display = 'none';
+  stepsTrack.style.display = 'none';
+  hint.style.display = 'none';
+  mashRow.classList.remove('show');
+  revealCard.classList.add('show');
+  playDing();
+  spawnPetals();
+  startCountdown();
+}
+
+replayBtn.addEventListener('click', () => {
+  clearInterval(countdownInterval);
+  current = 0;
+  inStall = false;
+  stallIndex = 0;
+  resetMash();
+  mashRow.classList.remove('show','crash');
+  revealCard.classList.remove('show');
+  terminalCard.style.display = 'block';
+  stepsTrack.style.display = 'flex';
+  hint.style.display = 'block';
+  buildDots();
+  renderStep(0);
+});
+
+// init
+renderStep(0);
+</script>
+
+</body>
+</html>
